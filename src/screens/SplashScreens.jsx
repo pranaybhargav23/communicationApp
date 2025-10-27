@@ -9,6 +9,7 @@ const SplashScreens = ({ navigation }) => {
     }, 2000);
   }, []);
 
+
   const checkLogin = async () =>{
     const id = await AsyncStorage.getItem('USERID');
     if(id){

@@ -5,15 +5,46 @@ import {
   View,
   Dimensions,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import React, { useState } from 'react';
+import firestore from '@react-native-firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width, height } = Dimensions.get('window');
 
 const LoginScreen = ({ navigation }) => { 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
+  
+  const loginUser = () => {
+    firestore().collection('users')
+      .where('email', '==', email)
+      .where('password', '==', password)
+        .get()
+        .then(res => {
+            if (!res.empty) {
+                console.log('✅ Login successful!');
+                 console.log('User Data:', res.docs[0].data());
+                 goToNext(res.docs[0].data().name, res.docs[0].data().email, res.docs[0].data().userId);
+                 setEmail('');
+                 setPassword('');
+            } else {
+                console.log('❌ Invalid email or password');
+            }
+        })
+        .catch(err => {
+            console.log('❌ Error during login:', err);
+            Alert.alert('An error occurred. Please try again.');
+        });
+  }
+ 
+  const goToNext = async(name, email,userId ) => {
+    await AsyncStorage.setItem('NAME', name);
+    await AsyncStorage.setItem('EMAIL', email);
+    await AsyncStorage.setItem('USERID', userId);
+    navigation.replace('MainScreen');
+  }
   return (
     <View style={styles.container}>
       <Text style={styles.signupTxt}>Login</Text>
@@ -33,7 +64,7 @@ const LoginScreen = ({ navigation }) => {
         onChangeText={text => setPassword(text)}
       />
 
-      <TouchableOpacity style={styles.signupBtn}>
+      <TouchableOpacity style={styles.signupBtn} onPress={loginUser}>
         <Text style={styles.signupBtnTxt}>Login</Text>
       </TouchableOpacity>
       <Text onPress={() => navigation.goBack()} style={styles.orLogin}>

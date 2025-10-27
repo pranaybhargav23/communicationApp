@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import React, { useState } from 'react';
+import uuid from 'react-native-uuid';
+import firestore from '@react-native-firebase/firestore';
 
 const { width, height } = Dimensions.get('window');
 
@@ -17,6 +19,45 @@ const SignUpScreen = ({navigation}) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const regiteredUser = () => {
+    // Basic validation
+    if (!name || !email || !password || !mobile) {
+      console.log('Please fill all fields');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      console.log('Passwords do not match');
+      return;
+    }
+
+    try {
+      const userId = uuid.v4();
+      console.log('Creating user with ID:', userId);
+      
+      firestore().collection('users').doc(userId).set({
+          name: name,
+          email: email,
+          password: password,
+          mobile: mobile,
+          userId: userId,
+          createdAt: firestore.FieldValue.serverTimestamp()
+      }).then(res => {
+          console.log('✅ User added successfully!');
+            setName('');
+            setEmail('');
+            setMobile('');
+            setPassword('');
+            setConfirmPassword('');
+            navigation.replace('LoginScreen');
+      }).catch(err => {
+          console.log('❌ Error adding user:', err);
+      });
+    } catch (error) {
+      console.log('❌ Unexpected error:', error);
+    }
+  }
+    
   return (
     <View style={styles.container}>
       <Text style={styles.signupTxt}>Sign Up</Text>
@@ -55,7 +96,7 @@ const SignUpScreen = ({navigation}) => {
         onChangeText={text => setConfirmPassword(text)}
 
       />
-      <TouchableOpacity style={styles.signupBtn}>
+      <TouchableOpacity style={styles.signupBtn} onPress ={regiteredUser}>
         <Text style={styles.signupBtnTxt}>Sign Up</Text>
       </TouchableOpacity>
       <Text onPress={() => navigation.navigate('LoginScreen')} style={styles.orLogin}>Or Login</Text>
